@@ -1,0 +1,265 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate tag format (vX.Y.Z or vX.Y.Z-prerelease)
+        shell: bash
+        run: |
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "ERROR: Tag '${GITHUB_REF_NAME}' must match vX.Y.Z or vX.Y.Z-prerelease (e.g. v0.0.1, v0.0.1-alpha)" >&2
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Vet and Test
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Verify CLI has zero GUI dependencies
+        shell: bash
+        run: |
+          if go list -f '{{.Deps}}' ./cmd/remote-coding-mcp | grep -Eq 'vivaui/viva|internal/gui'; then
+            echo "ERROR: CLI binary unexpectedly depends on GUI packages" >&2
+            exit 1
+          fi
+
+  build:
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: windows
+            goarch: amd64
+            ext: .exe
+            gui_ldflags: -s -w -H=windowsgui
+          - goos: windows
+            goarch: arm64
+            ext: .exe
+            gui_ldflags: -s -w -H=windowsgui
+          - goos: linux
+            goarch: amd64
+            ext: ""
+            gui_ldflags: -s -w
+          - goos: linux
+            goarch: arm64
+            ext: ""
+            gui_ldflags: -s -w
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Resolve version metadata
+        id: meta
+        shell: bash
+        run: |
+          archive_version="${GITHUB_REF_NAME}"
+          pkg_version="${archive_version#v}"
+          pkg_release="1"
+          git_commit="$(git rev-parse --short=7 HEAD)"
+          build_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          echo "archive_version=${archive_version}" >> "${GITHUB_OUTPUT}"
+          echo "pkg_version=${pkg_version}" >> "${GITHUB_OUTPUT}"
+          echo "pkg_release=${pkg_release}" >> "${GITHUB_OUTPUT}"
+          echo "git_commit=${git_commit}" >> "${GITHUB_OUTPUT}"
+          echo "build_time=${build_time}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build CLI and GUI binaries
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ steps.meta.outputs.archive_version }}
+          COMMIT: ${{ steps.meta.outputs.git_commit }}
+          BUILD_TIME: ${{ steps.meta.outputs.build_time }}
+        run: |
+          mkdir -p build dist
+          bi_pkg="github.com/jianhongyu136/remote-coding-mcp/internal/buildinfo"
+          ver_ldflags="-X ${bi_pkg}.Version=${VERSION} -X ${bi_pkg}.Commit=${COMMIT} -X ${bi_pkg}.BuildTime=${BUILD_TIME}"
+          go build -trimpath -ldflags="-s -w ${ver_ldflags}" \
+            -o "build/remote-coding-mcp${{ matrix.ext }}" \
+            ./cmd/remote-coding-mcp
+          go build -trimpath -ldflags="${{ matrix.gui_ldflags }} ${ver_ldflags}" \
+            -o "build/remote-coding-mcp-gui${{ matrix.ext }}" \
+            ./cmd/remote-coding-mcp-gui
+          ls -lh build/
+
+      - name: Verify Linux ELF binaries
+        if: matrix.goos == 'linux'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.archive_version }}
+        run: |
+          cli_info="$(file build/remote-coding-mcp)"
+          gui_info="$(file build/remote-coding-mcp-gui)"
+          echo "$cli_info"
+          echo "$gui_info"
+          echo "$cli_info" | grep -q "statically linked"
+          if [ "${{ matrix.goarch }}" = "amd64" ]; then
+            echo "$cli_info" | grep -q "x86-64"
+            echo "$gui_info" | grep -q "x86-64"
+            cli_ver="$(./build/remote-coding-mcp --version)"
+            echo "$cli_ver"
+            echo "$cli_ver" | grep -Fq "${VERSION}"
+          else
+            echo "$cli_info" | grep -q "ARM aarch64"
+            echo "$gui_info" | grep -q "ARM aarch64"
+          fi
+
+      - name: Package Windows ZIP archives
+        if: matrix.goos == 'windows'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.archive_version }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          for variant in remote-coding-mcp remote-coding-mcp-gui; do
+            stage="stage/${variant}_${VERSION}_windows_${GOARCH}"
+            mkdir -p "${stage}/configs"
+            cp "build/${variant}.exe" "${stage}/"
+            cp LICENSE README.md README.en.md "${stage}/"
+            cp configs/config.example.yaml "${stage}/configs/"
+            (cd stage && zip -r "../dist/${variant}_${VERSION}_windows_${GOARCH}.zip" "${variant}_${VERSION}_windows_${GOARCH}")
+          done
+
+      - name: Package Linux universal tar.gz archives
+        if: matrix.goos == 'linux'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.archive_version }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          for variant in remote-coding-mcp remote-coding-mcp-gui; do
+            stage="stage/${variant}_${VERSION}_linux_${GOARCH}"
+            mkdir -p "${stage}/configs"
+            cp "build/${variant}" "${stage}/"
+            chmod 0755 "${stage}/${variant}"
+            cp LICENSE README.md README.en.md "${stage}/"
+            cp configs/config.example.yaml "${stage}/configs/"
+            if [ "${variant}" = "remote-coding-mcp-gui" ]; then
+              cp packaging/linux/remote-coding-mcp-gui.desktop "${stage}/"
+              cp internal/gui/assets/app-icon.png "${stage}/remote-coding-mcp-gui.png"
+            fi
+            tar -C stage -czf "dist/${variant}_${VERSION}_linux_${GOARCH}.tar.gz" "${variant}_${VERSION}_linux_${GOARCH}"
+          done
+
+      - name: Install nFPM for Linux distro packages
+        if: matrix.goos == 'linux'
+        shell: bash
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+
+      - name: Build Linux distro packages (.deb, .rpm, .pkg.tar.zst, .apk)
+        if: matrix.goos == 'linux'
+        shell: bash
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ steps.meta.outputs.archive_version }}
+          PKG_VERSION: ${{ steps.meta.outputs.pkg_version }}
+          PKG_RELEASE: ${{ steps.meta.outputs.pkg_release }}
+        run: |
+          # CLI packages: Debian/Ubuntu (.deb), Fedora/RHEL/openSUSE (.rpm), Arch (.pkg.tar.zst), Alpine (.apk)
+          nfpm package -f packaging/nfpm/remote-coding-mcp.yaml -p deb       -t "dist/remote-coding-mcp_${VERSION}_linux_${GOARCH}.deb"
+          nfpm package -f packaging/nfpm/remote-coding-mcp.yaml -p rpm       -t "dist/remote-coding-mcp_${VERSION}_linux_${GOARCH}.rpm"
+          nfpm package -f packaging/nfpm/remote-coding-mcp.yaml -p archlinux -t "dist/remote-coding-mcp_${VERSION}_linux_${GOARCH}.pkg.tar.zst"
+          nfpm package -f packaging/nfpm/remote-coding-mcp.yaml -p apk       -t "dist/remote-coding-mcp_${VERSION}_linux_${GOARCH}.apk"
+
+          # GUI packages: Debian/Ubuntu (.deb), Fedora/RHEL/openSUSE (.rpm), Arch (.pkg.tar.zst)
+          nfpm package -f packaging/nfpm/remote-coding-mcp-gui.yaml -p deb       -t "dist/remote-coding-mcp-gui_${VERSION}_linux_${GOARCH}.deb"
+          nfpm package -f packaging/nfpm/remote-coding-mcp-gui.yaml -p rpm       -t "dist/remote-coding-mcp-gui_${VERSION}_linux_${GOARCH}.rpm"
+          nfpm package -f packaging/nfpm/remote-coding-mcp-gui.yaml -p archlinux -t "dist/remote-coding-mcp-gui_${VERSION}_linux_${GOARCH}.pkg.tar.zst"
+
+          ls -lh dist/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Checksums & GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: release-assets
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        working-directory: release-assets
+        run: |
+          LC_ALL=C sha256sum * | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined release bundle artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-bundle
+          path: release-assets/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release-assets/*
+          body: |
+            ## Prebuilt Binaries & Packages
+
+            All binaries are compiled with `CGO_ENABLED=0` for maximum cross-distribution portability:
+
+            - **Windows (`amd64`, `arm64`)**:
+              - `remote-coding-mcp_*_windows_<arch>.zip` — Headless CLI (`remote-coding-mcp.exe`)
+              - `remote-coding-mcp-gui_*_windows_<arch>.zip` — Native Desktop GUI (`remote-coding-mcp-gui.exe`, built with `-H=windowsgui`)
+            - **Linux Universal Portable Archives (`amd64`, `arm64`)**:
+              - `remote-coding-mcp_*_linux_<arch>.tar.gz` — Fully statically linked CLI (works on Debian/Ubuntu, Fedora/RHEL/Rocky/Alma, openSUSE, Arch, Alpine/musl, etc.)
+              - `remote-coding-mcp-gui_*_linux_<arch>.tar.gz` — Native Desktop GUI (`CGO_ENABLED=0`, no build-host glibc pinning; includes `.desktop` & icon)
+            - **Linux Distribution Packages (`amd64`, `arm64`)**:
+              - `.deb` — Debian, Ubuntu, Linux Mint, Pop!\_OS, Deepin, UOS (CLI & GUI)
+              - `.rpm` — Fedora, RHEL, CentOS Stream, Rocky Linux, AlmaLinux, openSUSE (CLI & GUI)
+              - `.pkg.tar.zst` — Arch Linux, Manjaro, EndeavourOS (CLI & GUI)
+              - `.apk` — Alpine Linux (CLI)
+
+            > **Linux GUI runtime libraries**: The GUI dynamically loads system `libxcb`, `libpango`, and `libcairo` at runtime (`libvulkan` and `libxcb-cursor` are recommended; falls back to CPU rendering if Vulkan is unavailable).
+
+            Verify downloads with `sha256sum -c SHA256SUMS.txt`.

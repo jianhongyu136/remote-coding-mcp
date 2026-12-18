@@ -1,0 +1,150 @@
+version: 1
+
+ui:
+  # 界面语言: auto（跟随系统，回退 en）| zh-CN | en；也支持 RCM_LANG 环境变量
+  language: "auto"
+  # 桌面端启动时是否静默检查 GitHub Release 新版本（仅跳转发布页，不做自动下载；设为 false 可禁用启动自动外联）
+  check_updates: true
+
+server:
+  # 传输模式: streamable_http | legacy_sse | http_dual | stdio (stdio 仅供 CLI)
+  transport: streamable_http
+  # 监听地址：非环回地址（如 0.0.0.0:18080）必须配置有效凭据引用或 OAuth 2.0（TLS 证书可选）
+  listen: "127.0.0.1:18080"
+  # 全局只读模式：开启后禁止所有内置写工具与未显式标记为 read 的外部 MCP 工具
+  readonly: false
+  # 最低支持的 MCP 协议版本（默认 2025-11-25，同时兼容 2025-11-25 与 2026-07-28）
+  min_protocol_version: "2025-11-25"
+  # 是否强制无状态 HTTP（默认 false；即使关闭，对 >= 2026-07-28 请求也会自动无状态路由）
+  stateless_http: false
+  # 是否对 Streamable HTTP 的 POST 响应直接返回 application/json 而非 SSE 流（默认 true；公网反代/隧道高并发下更稳定，设为 false 可切回 SSE 进度流）
+  json_response: true
+  auth:
+    # 凭据引用：支持环境变量引用 env://VAR_NAME 或系统凭据库引用（以 secret + :// 开头），严禁在此写明文
+    bearer_token_ref: "env://RCM_BEARER_TOKEN"
+    # 仅允许本机调试且实际绑定 127.0.0.1 时跳过鉴权；若显式设置了 bearer_token_ref 解析失败不会退回免鉴权
+    allow_local_no_auth: false
+    # OAuth 2.0 / 2.1（遵循 MCP 2025-11-25 授权规范：RFC 9728 / RFC 8414 / RFC 8707 / PKCE S256）
+    oauth:
+      enabled: false
+      mode: "builtin" # builtin（内置 OAuth 2.1 授权服务）| external（外部 IdP，支持 JWKS 与 RFC 7662 自省）
+      scopes_supported: ["mcp:read", "mcp:write"]
+      required_scopes: ["mcp:read"]
+      access_token_ttl: "1h"
+      refresh_token_ttl: "24h"
+      # 外部 IdP 模式示例：
+      # authorization_servers: ["https://auth.example.com"]
+      # jwks_url: "https://auth.example.com/.well-known/jwks.json"
+      # introspection_endpoint: "https://auth.example.com/oauth/introspect"
+      # introspection_client_id: "remote-coding-mcp"
+      # introspection_client_secret_ref: "env://RCM_OAUTH_INTROSPECT_SECRET"
+  http_security:
+    # 反向代理 / Cloudflare 隧道公网地址（如 https://mcp.example.com）；填写后自动放行该域名 Host 并将 OAuth2 元数据切换为公网 HTTPS
+    public_url: ""
+    # 浏览器来源白名单（如 ["https://gemini.google.com"]）；留空则拒绝跨站 Origin
+    allowed_origins: []
+    # 额外允许的 Host 头白名单；留空则默认接受本机监听地址及 public_url 域名
+    allowed_hosts: []
+    # 可选 TLS 证书与私钥路径（需成对配置；留空则以明文 HTTP 监听）
+    tls_cert_file: ""
+    tls_key_file: ""
+
+# 显式工作区根目录白名单（至少配置一个已启用的非卷根项目目录，禁止父子重叠或重复）
+workspaces:
+  - id: "app"
+    name: "My App"
+    path: "D:/project/my-app"
+    enabled: true
+    read_only: false
+    image_read_enabled: true
+    allow_delete: false
+    exec_enabled: false
+    extra_blacklist: []
+
+# 受控命令执行（默认关闭；需同时开启 exec.enabled、入口授权与工作区 exec_enabled 才生效，任意只读状态下均禁止）
+exec:
+  enabled: false
+  allow_static_token: false
+  allow_stdio: false
+  mode: "restricted"            # restricted（默认，仅精确匹配工作区规则）| development | trusted
+  use_default_tool_dirs: true   # 是否启用系统默认受信工具目录（开启时下方 tool_dirs 为追加，关闭时仅使用 tool_dirs）
+  allow_workspace_bins: true    # 是否允许解析工作区标准依赖工具目录（如 node_modules/.bin、.venv/Scripts、vendor/bin；仅 development/trusted 模式生效）
+  tool_dirs: []                 # 附加受控工具目录列表（优先于默认目录解析）
+  allow: []
+  ask: []
+  deny: []
+  default_timeout_sec: 120
+  max_timeout_sec: 180
+  max_concurrent: 4
+  max_pending_approvals: 3
+  approval_timeout_sec: 60
+  max_output_bytes: 262144      # stdout + stderr 合计 256 KiB
+
+# 编辑策略：默认常规精确替换；开启后读写与搜索统一使用 Hashline 行锚点
+editing:
+  hashline_enabled: false
+
+# 图片读取预算（工作区默认开启 image_read_enabled，可按工作区设为 false 关闭）
+media:
+  max_source_bytes: 15728640    # 15 MiB
+  max_pixels: 36000000          # 3,600 万像素
+  default_max_dimension: 1600   # 默认最长边 1600px，剥离 EXIF 等元数据
+  max_output_bytes: 1572864     # 1.5 MiB
+
+# 路径沙箱与敏感文件黑名单（内置强制规则不可绕过，此处仅追加）
+security:
+  max_file_bytes: 2097152       # 单文本文件读/写/候选文件上限 2 MiB
+  blacklist:
+    extra_patterns: []
+
+# 内容脱敏引擎：reversible（默认，局部编辑原位保留单行保护内容）或 strict（统一输出 [REDACTED:<RULE_NAME>]）
+dlp:
+  mode: "reversible"
+  custom_field_rules: []
+  custom_value_rules: []
+  # 示例：
+  # custom_value_rules:
+  #   - name: internal_id
+  #     regex: 'CORP-([A-Z0-9]{16})'
+
+# 外部 MCP 聚合转发配置（新增默认停用，可绑定 ["*"] 全部已启用项目或指定多个工作区，工具需白名单并声明 read/write）
+upstreams: []
+# 示例：
+# upstreams:
+#   - id: "git"
+#     enabled: false
+#     workspaces: ["app"] # 必填：["*"] 表示所有已启用项目，或指定一个/多个工作区 ID 如 ["app", "web"]
+#     transport: "stdio" # stdio | streamable_http | legacy_sse
+#     command: "D:/tools/git-mcp.exe"
+#     args: []
+#     env_passthrough: [] # 留空默认继承宿主机全部环境变量；填写时（如 ["PATH", "SYSTEMROOT"]）仅透传列出的变量
+#     timeout: "120s"
+#     max_concurrency: 4
+#     max_response_bytes: 8388608
+#     allow_tools: ["status"] # 支持 ["*"] 匹配该上游全部工具（deny_tools 依然优先排除）
+#     deny_tools: []
+#     default_tool_access: "" # 可选: auto（按上游 readOnlyHint 区分 read/write）| read | write
+#     tool_access:
+#       status: "read"
+#     approved_tool_schemas: {} # GUI 批准工具后自动记录契约哈希，用于跨重启检测参数/权限漂移
+#     allow_binary_output: true
+
+# Skills 技能发现与安全策略（默认开启，仅在存在活跃技能时对外暴露 list_skills / get_skill 与 MCP Prompts）
+skills:
+  enabled: true
+  # 全局受控 Skills 目录（留空默认使用配置文件同级的 skills/ 目录）
+  global_dir: ""
+  # 是否扫描工作区内 .agents/skills 与 .claude/skills（发现项默认待审批，绝不自动激活）
+  allow_workspace: false
+  # 已批准的工作区技能内容哈希锁定表："<workspace_id>/<skill_name>": "<sha256>"
+  approved_workspace: {}
+  # 已禁用的技能名列表
+  disabled_skills: []
+  max_skill_bytes: 262144       # SKILL.md 及附属文本资源单文件上限 256 KiB
+  max_description_bytes: 8192   # 嵌入 get_skill 工具描述的活跃技能索引字节预算 8 KiB
+
+# 审计日志：至少保留 stderr 或 file 之一作为主输出；应用诊断级别不滤掉审计事件
+audit:
+  stderr: true
+  file: ""
+  default_query_limit: 5000

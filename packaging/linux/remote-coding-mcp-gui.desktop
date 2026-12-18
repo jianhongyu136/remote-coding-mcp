@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Remote Coding MCP
+GenericName=MCP Coding Server
+Comment=Local-first, zero-trust MCP coding server and tool gateway
+Exec=remote-coding-mcp-gui
+Icon=remote-coding-mcp-gui
+Terminal=false
+Categories=Development;Utility;
+Keywords=MCP;AI;Coding;Gateway;
+StartupNotify=true

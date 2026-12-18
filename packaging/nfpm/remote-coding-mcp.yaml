@@ -1,0 +1,27 @@
+name: remote-coding-mcp
+arch: ${GOARCH}
+platform: linux
+version: ${PKG_VERSION}
+release: ${PKG_RELEASE}
+section: devel
+priority: optional
+maintainer: jianhongyu136 <jianhongyu136@users.noreply.github.com>
+description: |
+  Local-first, zero-trust MCP coding server and tool gateway (headless CLI).
+  Statically linked Go binary with zero GUI or libc runtime dependencies.
+homepage: https://github.com/jianhongyu136/remote-coding-mcp
+license: MIT
+
+contents:
+  - src: build/remote-coding-mcp
+    dst: /usr/bin/remote-coding-mcp
+    file_info:
+      mode: 0755
+  - src: configs/config.example.yaml
+    dst: /usr/share/doc/remote-coding-mcp/config.example.yaml
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/licenses/remote-coding-mcp/LICENSE
+    file_info:
+      mode: 0644

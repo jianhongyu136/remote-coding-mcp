@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420">
+  <defs>
+    <style>
+      .mono { font-family: 'Consolas', 'SFMono-Regular', 'Liberation Mono', monospace; }
+      .sans { font-family: system-ui, -apple-system, 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+    </style>
+  </defs>
+  <rect width="920" height="420" fill="#F8FAFC"/>
+  <rect x="30" y="24" width="860" height="372" rx="12" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <!-- Window Header -->
+  <path d="M30 36 a12 12 0 0 1 12 -12 h836 a12 12 0 0 1 12 12 v28 h-860 z" fill="#1E293B"/>
+  <circle cx="56" cy="44" r="6" fill="#EF4444"/>
+  <circle cx="76" cy="44" r="6" fill="#F59E0B"/>
+  <circle cx="96" cy="44" r="6" fill="#22C55E"/>
+  <text x="460" y="49" text-anchor="middle" fill="#94A3B8" font-size="13" class="mono">Terminal — cloudflared Quick Tunnel</text>
+
+  <!-- Terminal Content -->
+  <text x="58" y="102" fill="#38BDF8" font-size="15" class="mono">$ cloudflared tunnel --url http://127.0.0.1:18080</text>
+  <text x="58" y="136" fill="#94A3B8" font-size="13.5" class="mono">2026-12-18T04:40:10Z INF Thank you for trying Cloudflare Tunnel.</text>
+  <text x="58" y="160" fill="#94A3B8" font-size="13.5" class="mono">2026-12-18T04:40:10Z INF Requesting new quick Tunnel on trycloudflare.com...</text>
+  <text x="58" y="186" fill="#CBD5E1" font-size="13.5" class="mono">2026-12-18T04:40:11Z INF Your quick Tunnel has been created! Visit it at:</text>
+
+  <!-- Highlighted URL box -->
+  <rect x="58" y="204" width="520" height="44" rx="6" fill="#0F62FE"/>
+  <text x="78" y="232" fill="#FFFFFF" font-size="16" font-weight="600" class="mono">https://quiet-marble-otter.trycloudflare.com</text>
+
+  <!-- Callout badge -->
+  <line x1="588" y1="226" x2="624" y2="226" stroke="#38BDF8" stroke-width="1.5"/>
+  <rect x="628" y="206" width="234" height="40" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1"/>
+  <text x="642" y="231" fill="#E0F2FE" font-size="13" class="sans">复制此公网域名填入 public_url</text>
+
+  <text x="58" y="282" fill="#86EFAC" font-size="13.5" class="mono">2026-12-18T04:40:12Z INF Registered tunnel connection connIndex=0 protocol=quic</text>
+  <text x="58" y="308" fill="#94A3B8" font-size="13.5" class="mono">2026-12-18T04:40:12Z INF Forwarding traffic to http://127.0.0.1:18080</text>
+  <text x="58" y="352" fill="#FDE68A" font-size="13" class="sans">提示：保持该终端持续运行；Ctrl+C 停止后域名失效，不支持 SSE，请使用 /mcp 端点。</text>
+</svg>

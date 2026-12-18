@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" width="920" height="480">
+  <defs>
+    <style>
+      .mono { font-family: 'Consolas', 'SFMono-Regular', monospace; }
+      .sans { font-family: system-ui, -apple-system, 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+    </style>
+  </defs>
+  <rect width="920" height="480" fill="#F8FAFC"/>
+  <!-- Browser Window -->
+  <rect x="110" y="24" width="700" height="432" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <!-- Browser Chrome -->
+  <path d="M110 34 a10 10 0 0 1 10 -10 h680 a10 10 0 0 1 10 10 v36 h-700 z" fill="#F1F5F9"/>
+  <line x1="110" y1="70" x2="810" y2="70" stroke="#E2E8F0" stroke-width="1"/>
+  <circle cx="136" cy="47" r="5.5" fill="#CBD5E1"/>
+  <circle cx="154" cy="47" r="5.5" fill="#CBD5E1"/>
+  <circle cx="172" cy="47" r="5.5" fill="#CBD5E1"/>
+  <rect x="196" y="34" width="584" height="26" rx="5" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="210" y="51" fill="#334155" font-size="12.5" class="mono">https://quiet-marble-otter.trycloudflare.com/oauth/authorize</text>
+
+  <!-- Consent Card Content -->
+  <text x="164" y="114" fill="#0F172A" font-size="20" font-weight="700" class="sans">OAuth 2.1 本地授权确认</text>
+  <text x="164" y="140" fill="#475569" font-size="13.5" class="sans">远端 MCP 客户端正在请求访问本机 Remote Coding MCP，请核对权限范围：</text>
+
+  <!-- Scopes -->
+  <rect x="164" y="160" width="592" height="52" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="182" y="177" width="18" height="18" rx="4" fill="#0F62FE"/>
+  <path d="M186 186 l3.5 3.5 l6.5 -7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="214" y="185" fill="#0F172A" font-size="14" font-weight="600" class="mono">mcp:read</text>
+  <text x="214" y="203" fill="#64748B" font-size="12.5" class="sans">只读浏览、搜索与脱敏读取已授权工作区代码</text>
+
+  <rect x="164" y="222" width="592" height="52" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="182" y="239" width="18" height="18" rx="4" fill="#0F62FE"/>
+  <path d="M186 248 l3.5 3.5 l6.5 -7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="214" y="247" fill="#0F172A" font-size="14" font-weight="600" class="mono">mcp:write</text>
+  <text x="214" y="265" fill="#64748B" font-size="12.5" class="sans">编辑与创建工作区文件（可在此处取消勾选降级为只读）</text>
+
+  <!-- Approval Code Input -->
+  <text x="164" y="308" fill="#0F172A" font-size="13.5" font-weight="600" class="sans">本机 OAuth 授权审批码（或当前 Bearer 令牌）</text>
+  <rect x="164" y="320" width="592" height="38" rx="6" fill="#FFFFFF" stroke="#0F62FE" stroke-width="1.5"/>
+  <text x="180" y="344" fill="#64748B" font-size="13.5" class="sans">输入 GUI「鉴权与 OAuth2」页展示的一次性审批码...</text>
+
+  <!-- Action Buttons -->
+  <rect x="164" y="382" width="144" height="40" rx="6" fill="#0F62FE"/>
+  <text x="236" y="407" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="600" class="sans">批准授权</text>
+  <rect x="322" y="382" width="104" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="374" y="407" text-anchor="middle" fill="#475569" font-size="14" class="sans">拒绝</text>
+</svg>

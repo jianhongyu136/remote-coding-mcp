@@ -1,0 +1,32 @@
+# 构建产物
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# 本地配置与运行日志（可能含个人路径或临时测试配置）
+/auths/
+/logs/
+config.local.yaml
+config.local.json
+.oauth-clients.json
+oauth-clients.json
+oauth-signing-key.json
+oauth-sessions.json
+.exec-grants.json
+exec-grants.json
+audit.jsonl
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+.scratch/

@@ -1,0 +1,62 @@
+name: remote-coding-mcp-gui
+arch: ${GOARCH}
+platform: linux
+version: ${PKG_VERSION}
+release: ${PKG_RELEASE}
+section: devel
+priority: optional
+maintainer: jianhongyu136 <jianhongyu136@users.noreply.github.com>
+description: |
+  Local-first, zero-trust MCP coding server and tool gateway (native Viva desktop GUI).
+  Built with CGO_ENABLED=0 for broad Linux distribution compatibility; dynamically loads
+  system XCB, Pango, Cairo, and optional Vulkan libraries at runtime.
+homepage: https://github.com/jianhongyu136/remote-coding-mcp
+license: MIT
+
+contents:
+  - src: build/remote-coding-mcp-gui
+    dst: /usr/bin/remote-coding-mcp-gui
+    file_info:
+      mode: 0755
+  - src: packaging/linux/remote-coding-mcp-gui.desktop
+    dst: /usr/share/applications/remote-coding-mcp-gui.desktop
+    file_info:
+      mode: 0644
+  - src: internal/gui/assets/app-icon.png
+    dst: /usr/share/icons/hicolor/256x256/apps/remote-coding-mcp-gui.png
+    file_info:
+      mode: 0644
+  - src: configs/config.example.yaml
+    dst: /usr/share/doc/remote-coding-mcp-gui/config.example.yaml
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/licenses/remote-coding-mcp-gui/LICENSE
+    file_info:
+      mode: 0644
+
+overrides:
+  deb:
+    depends:
+      - libxcb1
+      - libpango-1.0-0
+      - libcairo2
+    recommends:
+      - libvulkan1
+      - libxcb-cursor0
+  rpm:
+    depends:
+      - libxcb
+      - pango
+      - cairo
+    recommends:
+      - vulkan-loader
+      - xcb-util-cursor
+  archlinux:
+    depends:
+      - libxcb
+      - pango
+      - cairo
+    recommends:
+      - vulkan-icd-loader
+      - xcb-util-cursor
